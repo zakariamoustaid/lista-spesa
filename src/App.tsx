@@ -20,6 +20,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('list')
   const [shopping, setShopping] = useState(false)
   const [sheet, setSheet] = useState(false)
+  const [confirmFinish, setConfirmFinish] = useState(false)
   const [query, setQuery] = useState('')
   const [toast, setToast] = useState<{ id: string; name: string } | null>(null)
   const [notice, setNotice] = useState('')
@@ -75,8 +76,11 @@ export default function App() {
     setNotice('Prodotto eliminato.')
   }
   function finishShopping() {
-    if (!window.confirm('Hai acquistato tutti i prodotti. Vuoi eliminare la lista della spesa? I prodotti resteranno nell’archivio.')) return
+    setConfirmFinish(true)
+  }
+  function confirmFinishShopping() {
     change(d => ({ ...d, list: [] })); setShopping(false); setTab('list'); setToast(null)
+    setConfirmFinish(false)
   }
 
   return <><main className={`app-shell ${shopping ? 'shopping-mode' : ''}`}>
@@ -107,6 +111,7 @@ export default function App() {
       </>}
     </>}
     {sheet && <div className="sheet-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSheet(false) }}><section className="add-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"><div className="sheet-handle"/><div className="sheet-header"><div><span className="eyebrow">IL TUO ARCHIVIO</span><h2 id="sheet-title">Aggiungi prodotti</h2></div><button className="close-sheet" onClick={() => setSheet(false)} aria-label="Chiudi"><X/></button></div><div className="search-field sheet-search"><Search size={18}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Cerca un prodotto" aria-label="Cerca un prodotto"/>{query && <button onClick={() => setQuery('')} aria-label="Cancella ricerca"><X size={17}/></button>}</div><div className="sheet-list">{filteredProducts.length ? filteredProducts.map(p => { const added = entries.some(e => e.productId === p.id); return <button className={`sheet-product ${added ? 'is-added' : ''}`} key={p.id} disabled={added} onClick={() => addItem(p.id)}><span>{p.name}</span>{added ? <span className="added-label"><Check size={15}/> Aggiunto</span> : <Plus size={19}/>}</button> }) : <Empty icon={<Archive/>} title={products.length ? 'Nessun risultato' : 'Archivio vuoto'} body={products.length ? 'Prova con un altro nome.' : 'Crea prima i tuoi prodotti nella sezione Prodotti.'} />}</div><div className="sheet-footer"><button className="primary-btn" onClick={() => setSheet(false)}>Fatto</button></div></section></div>}
+    {confirmFinish && <div className="confirm-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setConfirmFinish(false) }}><section className="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="finish-title"><h2 id="finish-title">Spesa terminata</h2><p>Vuoi confermare o annullare?</p><div className="confirm-actions"><button className="cancel-btn" onClick={() => setConfirmFinish(false)}>Annulla</button><button className="primary-btn" onClick={confirmFinishShopping}>OK</button></div></section></div>}
     {toast && <div className="toast" role="status"><span className="toast-check"><Check size={15}/></span><span>Prodotto aggiunto al carrello</span><button onClick={undo}>Annulla</button></div>}
     {notice && <div className="notice" role="status">{notice}</div>}
   </main>{!shopping && createPortal(<nav className="bottom-nav" aria-label="Navigazione principale"><button className={tab === 'list' ? 'active' : ''} onClick={() => setTab('list')}><List size={21}/><span>Lista</span></button><button className={tab === 'products' ? 'active' : ''} onClick={() => setTab('products')}><Archive size={21}/><span>Prodotti</span></button></nav>, document.body)}</>
