@@ -89,7 +89,7 @@ export default function App() {
       .map(e => names.get(e.productId) ?? '')
       .filter(Boolean)
     if (!ingredients.length) return
-    const url = `https://duckduckgo.com/?${new URLSearchParams({ q: `ricette con ${ingredients.join(', ')}` })}`
+    const url = `https://duckduckgo.com/?${new URLSearchParams({ q: `ricette con ${ingredients.join(', ')}`, ia: 'chat', entry: 'serp' })}`
     window.open(url, '_blank', 'noopener,noreferrer')
     setRecipePicker(false)
   }
@@ -113,7 +113,7 @@ export default function App() {
         {entries.length === 0 ? <Empty icon={<List/>} title="La lista è vuota" body="Aggiungi i tuoi prodotti preferiti e prepara la prossima spesa." action={<button className="primary-btn" onClick={() => { setQuery(''); setSheet(true) }}><Plus size={18}/> Aggiungi prodotti</button>} /> : <>
           <div className="list-card">{remaining.map(e => <div className="list-row" key={e.productId}><button className="check-btn" aria-label={`Segna ${names.get(e.productId)} come acquistato`} onClick={() => purchase(e.productId)}><Circle/></button><span>{names.get(e.productId)}</span><button className="remove-btn" aria-label={`Rimuovi ${names.get(e.productId)}`} onClick={() => removeItem(e.productId)}><X size={18}/></button></div>)}{bought.length > 0 && <><div className="subheading">ACQUISTATI</div>{bought.map(e => <div className="list-row purchased" key={e.productId}><button className="check-btn checked" aria-label={`Annulla acquisto ${names.get(e.productId)}`} onClick={() => change(d => ({ ...d, list: d.list.map(x => x.productId === e.productId ? { ...x, purchased: false } : x) }))}><CheckCircle2/></button><span>{names.get(e.productId)}</span><button className="remove-btn" aria-label={`Rimuovi ${names.get(e.productId)}`} onClick={() => removeItem(e.productId)}><X size={18}/></button></div>)}</>}</div>
           <button className="primary-btn start-btn" onClick={() => setShopping(true)}><ShoppingBasket size={18}/> Inizia la spesa</button>
-          <button className="recipe-search-link" onClick={openRecipeSearch}><Search size={18}/> Cerca ricette su DuckDuckGo</button>
+          <button className="recipe-search-link" onClick={openRecipeSearch}><Search size={18}/> Cerca ricette</button>
         </>}
       </> : <>
         <div className="product-entry"><form onSubmit={e => { e.preventDefault(); saveProduct() }}><div className="input-wrap"><Plus size={19}/><input ref={inputRef} value={draft} onChange={e => setDraft(e.target.value)} placeholder={editing ? 'Modifica nome' : 'Nome del prodotto'} aria-label="Nome del prodotto" maxLength={60}/>{draft && <button type="button" className="clear-input" onClick={() => { setDraft(''); setEditing(null) }} aria-label="Annulla"><X size={17}/></button>}</div><button className="primary-btn add-product" type="submit" disabled={!draft.trim()}>{editing ? 'Salva' : 'Aggiungi'}</button></form></div>
