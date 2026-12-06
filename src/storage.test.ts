@@ -18,12 +18,14 @@ describe('local data persistence', () => {
     expect(loadData()).toEqual(data)
   })
   it('drops malformed, duplicate, and orphaned list entries', () => {
-    localStorage.setItem('shopping-list-data-v1', JSON.stringify({ products: [{ id: 'a', name: 'Pane' }], list: [{ productId: 'a' }, { productId: 'a', purchased: true }, { productId: 'lost', purchased: false }] }))
+    localStorage.setItem('shopping-list-data-v2', JSON.stringify({ products: [{ id: 'a', name: 'Pane' }], list: [{ productId: 'a' }, { productId: 'a', purchased: true }, { productId: 'lost', purchased: false }] }))
     expect(loadData().list).toEqual([{ productId: 'a', purchased: false }])
   })
   it('recovers safely from invalid data and storage failures', () => {
-    localStorage.setItem('shopping-list-data-v1', '{')
-    expect(loadData()).toEqual({ products: [], list: [] })
+    localStorage.setItem('shopping-list-data-v2', '{')
+    const recovered = loadData()
+    expect(recovered.products).toHaveLength(100)
+    expect(recovered.list).toEqual([])
     const spy = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new Error('full') })
     expect(saveData({ products: [], list: [] })).toBe(false)
     spy.mockRestore()
