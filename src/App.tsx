@@ -20,9 +20,8 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('list')
   const [shopping, setShopping] = useState(false)
   const [sheet, setSheet] = useState(false)
-  const [confirmFinish, setConfirmFinish] = useState(false)
+  const [dialog, setDialog] = useState<{ title: string; message: string; onConfirm: () => void } | null>(null)
   const [query, setQuery] = useState('')
-  const [toast, setToast] = useState<{ id: string; name: string } | null>(null)
   const [notice, setNotice] = useState('')
   const [editing, setEditing] = useState<Product | null>(null)
   const [draft, setDraft] = useState('')
@@ -35,7 +34,6 @@ export default function App() {
     try { localStorage.setItem('shopping-list-theme', theme) } catch { /* Theme remains active until the app closes. */ }
   }, [theme])
   useEffect(() => { if (notice) { const t = setTimeout(() => setNotice(''), 3000); return () => clearTimeout(t) } }, [notice])
-  useEffect(() => { if (toast) { const t = setTimeout(() => setToast(null), 4500); return () => clearTimeout(t) } }, [toast])
 
   const products = data.products
   const entries = data.list
@@ -53,13 +51,6 @@ export default function App() {
   function removeItem(id: string) { change(d => ({ ...d, list: d.list.filter(e => e.productId !== id) })) }
   function purchase(id: string) {
     change(d => ({ ...d, list: d.list.map(e => e.productId === id ? { ...e, purchased: true } : e) }))
-    setToast({ id, name: names.get(id) ?? 'Prodotto' })
-  }
-  function undo() {
-    if (!toast) return
-    const id = toast.id
-    change(d => ({ ...d, list: d.list.map(e => e.productId === id ? { ...e, purchased: false } : e) }))
-    setToast(null)
   }
   function saveProduct() {
     const name = draft.trim()
@@ -71,16 +62,20 @@ export default function App() {
   }
   function editProduct(p: Product) { setEditing(p); setDraft(p.name); setTimeout(() => inputRef.current?.focus(), 20) }
   function deleteProduct(p: Product) {
-    if (!window.confirm(`Eliminare “${p.name}” dall’archivio e dalla lista?`)) return
-    change(d => ({ products: d.products.filter(x => x.id !== p.id), list: d.list.filter(e => e.productId !== p.id) }))
-    setNotice('Prodotto eliminato.')
+    setDialog({
+      title: 'Eliminare prodotto?',
+      message: `Vuoi eliminare “${p.name}” dall’archivio e dalla lista?`,
+      onConfirm: () => {
+        change(d => ({ products: d.products.filter(x => x.id !== p.id), list: d.list.filter(e => e.productId !== p.id) }))
+        setNotice('Prodotto eliminato.')
+      },
+    })
   }
   function finishShopping() {
-    setConfirmFinish(true)
+    setDialog({ title: 'Spesa terminata', message: 'Vuoi confermare o annullare?', onConfirm: confirmFinishShopping })
   }
   function confirmFinishShopping() {
-    change(d => ({ ...d, list: [] })); setShopping(false); setTab('list'); setToast(null)
-    setConfirmFinish(false)
+    change(d => ({ ...d, list: [] })); setShopping(false); setTab('list')
   }
 
   return <><main className={`app-shell ${shopping ? 'shopping-mode' : ''}`}>
@@ -92,7 +87,7 @@ export default function App() {
       <div className="shopping-products-scroll">
         {!(entries.length > 0 && remaining.length === 0) && <div className="shopping-list">{remaining.map(e => <SwipeCard key={e.productId} name={names.get(e.productId) ?? ''} onBought={() => purchase(e.productId)} onRemove={() => removeItem(e.productId)} />)}</div>}
         {remaining.length === 0 && entries.length === 0 && <Empty icon={<ShoppingBasket/>} title="La lista è vuota" body="Aggiungi i prodotti che ti servono prima di iniziare." action={<button className="text-action" onClick={() => setShopping(false)}>Torna alla lista</button>} />}
-        {bought.length > 0 && <section className="bought-section"><h2>Nel carrello <span>{bought.length}</span></h2>{bought.map(e => <div className="bought-row" key={e.productId}><button className="check-btn checked" aria-label={`Annulla acquisto ${names.get(e.productId)}`} onClick={() => { change(d => ({ ...d, list: d.list.map(x => x.productId === e.productId ? { ...x, purchased: false } : x) })); setToast(null) }}><CheckCircle2/></button><span>{names.get(e.productId)}</span><button className="remove-btn" aria-label={`Rimuovi ${names.get(e.productId)}`} onClick={() => removeItem(e.productId)}><X size={18}/></button></div>)}</section>}
+        {bought.length > 0 && <section className="bought-section"><h2>Nel carrello <span>{bought.length}</span></h2>{bought.map(e => <div className="bought-row" key={e.productId}><button className="check-btn checked" aria-label={`Annulla acquisto ${names.get(e.productId)}`} onClick={() => change(d => ({ ...d, list: d.list.map(x => x.productId === e.productId ? { ...x, purchased: false } : x) }))}><CheckCircle2/></button><span>{names.get(e.productId)}</span><button className="remove-btn" aria-label={`Rimuovi ${names.get(e.productId)}`} onClick={() => removeItem(e.productId)}><X size={18}/></button></div>)}</section>}
       </div>
     </> : <>
       <header className="page-header"><div className="header-top">{tab === 'products' && <span className="eyebrow">IL TUO ARCHIVIO</span>}<div className="header-actions"><button className="theme-toggle" aria-label={theme === 'dark' ? 'Attiva modalità giorno' : 'Attiva modalità notte'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}</button>{tab === 'products' && <span className="date-mark"><Archive size={19}/></span>}</div></div><h1>{tab === 'list' ? 'La mia spesa' : 'I prodotti'}</h1><p>{tab === 'list' ? `${remaining.length} ${remaining.length === 1 ? 'prodotto da acquistare' : 'prodotti da acquistare'}` : `${products.length} ${products.length === 1 ? 'prodotto salvato' : 'prodotti salvati'}`}</p></header>
@@ -111,8 +106,7 @@ export default function App() {
       </>}
     </>}
     {sheet && <div className="sheet-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setSheet(false) }}><section className="add-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"><div className="sheet-handle"/><div className="sheet-header"><div><span className="eyebrow">IL TUO ARCHIVIO</span><h2 id="sheet-title">Aggiungi prodotti</h2></div><button className="close-sheet" onClick={() => setSheet(false)} aria-label="Chiudi"><X/></button></div><div className="search-field sheet-search"><Search size={18}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Cerca un prodotto" aria-label="Cerca un prodotto"/>{query && <button onClick={() => setQuery('')} aria-label="Cancella ricerca"><X size={17}/></button>}</div><div className="sheet-list">{filteredProducts.length ? filteredProducts.map(p => { const added = entries.some(e => e.productId === p.id); return <button className={`sheet-product ${added ? 'is-added' : ''}`} key={p.id} disabled={added} onClick={() => addItem(p.id)}><span>{p.name}</span>{added ? <span className="added-label"><Check size={15}/> Aggiunto</span> : <Plus size={19}/>}</button> }) : <Empty icon={<Archive/>} title={products.length ? 'Nessun risultato' : 'Archivio vuoto'} body={products.length ? 'Prova con un altro nome.' : 'Crea prima i tuoi prodotti nella sezione Prodotti.'} />}</div><div className="sheet-footer"><button className="primary-btn" onClick={() => setSheet(false)}>Fatto</button></div></section></div>}
-    {confirmFinish && <div className="confirm-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setConfirmFinish(false) }}><section className="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="finish-title"><h2 id="finish-title">Spesa terminata</h2><p>Vuoi confermare o annullare?</p><div className="confirm-actions"><button className="cancel-btn" onClick={() => setConfirmFinish(false)}>Annulla</button><button className="primary-btn" onClick={confirmFinishShopping}>OK</button></div></section></div>}
-    {toast && <div className="toast" role="status"><span className="toast-check"><Check size={15}/></span><span>Prodotto aggiunto al carrello</span><button onClick={undo}>Annulla</button></div>}
+    {dialog && <div className="confirm-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setDialog(null) }}><section className="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><h2 id="dialog-title">{dialog.title}</h2><p>{dialog.message}</p><div className="confirm-actions"><button className="cancel-btn" onClick={() => setDialog(null)}>Annulla</button><button className="primary-btn" onClick={() => { const confirm = dialog.onConfirm; setDialog(null); confirm() }}>OK</button></div></section></div>}
     {notice && <div className="notice" role="status">{notice}</div>}
   </main>{!shopping && createPortal(<nav className="bottom-nav" aria-label="Navigazione principale"><button className={tab === 'list' ? 'active' : ''} onClick={() => setTab('list')}><List size={21}/><span>Lista</span></button><button className={tab === 'products' ? 'active' : ''} onClick={() => setTab('products')}><Archive size={21}/><span>Prodotti</span></button></nav>, document.body)}</>
 }
