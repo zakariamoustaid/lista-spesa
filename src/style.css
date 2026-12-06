@@ -106,6 +106,13 @@ body{height:100%;min-height:100%;overflow:visible}
 #root{height:100dvh;min-height:0;overflow:hidden}
 .recipe-search-link{width:100%;min-height:50px;margin-top:10px;padding:0 16px;border:1px solid var(--line);border-radius:15px;background:var(--surface);color:var(--green-dark);display:flex;align-items:center;justify-content:center;gap:9px;text-decoration:none;font-size:14px;font-weight:650}
 .recipe-search-link:active{transform:scale(.985)}
+.recipe-search-link{cursor:pointer;font-family:inherit}
+.recipe-picker{max-height:min(80dvh,620px);display:flex;flex-direction:column}
+.recipe-picker-list{overflow-y:auto;overscroll-behavior:contain;margin-top:16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.recipe-picker-item{min-height:48px;display:flex;align-items:center;gap:12px;padding:7px 4px;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
+.recipe-picker-item:last-child{border-bottom:0}
+.recipe-picker-item input{width:18px;height:18px;accent-color:var(--green);flex-shrink:0}
+.recipe-picker .confirm-actions .primary-btn{min-width:100px}
 .confirm-backdrop{position:fixed;z-index:7;inset:0;background:#171b1766;display:grid;place-items:center;padding:20px}
 .confirm-dialog{width:min(100%,380px);padding:25px 22px 20px;border:1px solid var(--line);border-radius:22px;background:var(--surface);box-shadow:0 12px 40px #1113;animation:toast-in .18s ease-out}
 .confirm-dialog h2{font-size:21px;letter-spacing:-.4px}
