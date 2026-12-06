@@ -1,4 +1,4 @@
-# Shopping List
+# Basket&Bite
 
 Piccola PWA personale per preparare la lista, consultarla durante la spesa e conservare i dati sul dispositivo. L’archivio e la lista corrente sono salvati nel LocalStorage; non c’è un account o un server applicativo.
 
